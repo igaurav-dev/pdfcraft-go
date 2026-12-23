@@ -350,3 +350,13 @@ func (c *Client) pdfFiles(ctx context.Context, path string, req any, idempotency
 	}
 	return out, nil
 }
+
+// String, Int and Float return a pointer to their argument, for the optional
+// fields that must tell "not set" from zero: an Angle of 0 is a real choice.
+func String(v string) *string { return &v }
+
+// Int returns a pointer to v. See String.
+func Int(v int) *int { return &v }
+
+// Float returns a pointer to v. See String.
+func Float(v float64) *float64 { return &v }
