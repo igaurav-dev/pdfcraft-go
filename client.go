@@ -29,7 +29,7 @@ import (
 )
 
 // Version is this client's version, reported in the User-Agent.
-const Version = "1.5.0"
+const Version = "1.6.0"
 
 const (
 	defaultBaseURL    = "https://api.pdfcraft.dev"
@@ -50,6 +50,11 @@ type Client struct {
 	baseURL    string
 	maxRetries int
 	httpClient *http.Client
+
+	// PDF holds the page operations: Merge, Split, Compress, StampImage and the rest.
+	PDF *PDFService
+	// Pipeline runs several page operations in one call.
+	Pipeline *PipelineService
 }
 
 // Option configures a Client.
@@ -86,6 +91,8 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	c.PDF = &PDFService{c: c}
+	c.Pipeline = &PipelineService{c: c}
 	return c, nil
 }
 
