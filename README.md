@@ -143,6 +143,32 @@ and `FindingLayers` rather than string literals.
 Accessibility is a **separate subscription** from rendering. An account can hold either, both or
 neither, and the free tier is a real scan of 25 documents with full findings.
 
+## Page operations
+
+Every free tool on [pdfcraft.dev/tools](https://pdfcraft.dev/tools/) is also a method on
+`client.PDF`, run on the server by the same code. A `File` is bytes (a `[]byte` works as is) or
+`pdfcraft.URL("https://...")`, which the API fetches. Pages count from 1.
+
+```go
+a, _ := os.ReadFile("a.pdf")
+b, _ := os.ReadFile("b.pdf")
+
+merged, err := client.PDF.Merge(ctx, pdfcraft.MergeRequest{Files: []pdfcraft.File{a, b}, Bookmarks: true})
+smaller, err := client.PDF.Compress(ctx, pdfcraft.CompressRequest{File: merged, Level: "balanced"})
+pages, err := client.PDF.ToImages(ctx, pdfcraft.ToImagesRequest{File: smaller, Format: "png", DPI: 150})
+
+// Up to ten steps in one call; "split" can only come last.
+out, err := client.Pipeline.Run(ctx, pdfcraft.PipelineRequest{
+	Files: []pdfcraft.File{a, b},
+	Steps: []pdfcraft.PipelineStep{{"merge": map[string]any{}}, {"page_numbers": map[string]any{"format": "{n}"}}},
+})
+```
+
+Methods that make one PDF return `[]byte`; `Split`, `ToImages` and `Pipeline.Run` return
+`[]OutputFile`; `ToMarkdown`, `ToText`, `FormFields` and `Metadata` return a struct.
+`SetMetadata` rewrites the fields. Billed one unit per page processed. Password-protected
+PDFs are refused with `unsupported_file`.
+
 ## Errors
 
 Every failure is a `*pdfcraft.Error`. Switch on `Code`, which is the stable part of the

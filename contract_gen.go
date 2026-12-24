@@ -6,7 +6,7 @@
 package pdfcraft
 
 // ContractHash fingerprints the API contract these constants came from.
-const ContractHash = "f5af303a2509e0d11d0c6efdc069e9acb80fddcd43a337a4789fa8f538f2588a"
+const ContractHash = "55f7496b4df1c854e267c4df67f051ace3032ffcfc34243a265e2222e1f246a9"
 
 // ErrorCodes are the stable machine-readable codes. Switch on these, never on
 // the message, which is written for humans and may be reworded.
@@ -77,3 +77,45 @@ var FindingLayers = []string{
 	"machine",
 	"geometric",
 }
+
+// PDFOutputModes is what a /v1/pdf/* call returns. The client sets it per method.
+var PDFOutputModes = []string{
+	"binary",
+	"url",
+	"base64",
+}
+
+var CompressLevels = []string{
+	"light",
+	"balanced",
+	"strong",
+}
+
+var PagePositions = []string{
+	"top-left",
+	"top-center",
+	"top-right",
+	"bottom-left",
+	"bottom-center",
+	"bottom-right",
+}
+
+var ImagePageSizes = []string{
+	"fit",
+	"a4",
+	"letter",
+}
+
+// PipelineSteps are the step names a pipeline accepts.
+var PipelineSteps = []string{
+	"merge",
+	"images_to_pdf",
+	"compress",
+	"page_numbers",
+	"watermark",
+	"rotate",
+	"metadata",
+	"split",
+}
+
+const MaxPipelineSteps = 10
