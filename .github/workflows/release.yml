@@ -1,0 +1,59 @@
+name: Release
+
+# For Go the version tag IS the release: once it is pushed, anyone can fetch it. So
+# run scripts/publish.sh, which checks first and then tags. This follows the tag: it
+# repeats the checks, asks the Go module proxy to fetch the version, and adds the
+# release notes on GitHub.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: The tag is this version, and the commit is on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="v$(sed -n 's/^const Version = "\(.*\)"/\1/p' client.go)"
+          [ "$TAG" = "$VERSION" ] || { echo "::error::tag $TAG does not match $VERSION in the code"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          grep -qx "## ${TAG#v}" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for ${TAG#v}"; exit 1; }
+      - run: ./scripts/publish.sh --dry-run --allow-published
+
+  notes:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ask the Go module proxy to fetch it
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 60 "https://proxy.golang.org/github.com/igaurav-dev/pdfcraft-go/@v/$TAG.info"
+      - name: Add the release notes on GitHub
+        run: |
+          awk -v v="## ${TAG#v}" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has a release on GitHub"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

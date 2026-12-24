@@ -18,18 +18,16 @@ Go has no registry to upload to. A module is published by **pushing a tag to a p
 node ../pdfcraft/packages/contract/scripts/sync-polyglot.mjs .
 git diff --stat contract_gen.go
 
-# 2. Verify. All three must be clean.
-gofmt -l .        # must print nothing
-go vet ./...
-go test ./...
+# 2. Set Version in client.go, add a section for it to CHANGELOG.md, and merge to main.
 
-# 3. Tag and push. The tag IS the release.
-git tag v1.3.0
-git push origin main --tags
-
-# 4. Ask the proxy to fetch it, which also warms pkg.go.dev.
-GOPROXY=proxy.golang.org go list -m github.com/igaurav-dev/pdfcraft-go@v1.3.0
+# 3. From main: every check, then the tag. The tag IS the release.
+./scripts/publish.sh --dry-run
+./scripts/publish.sh
 ```
+
+The tag starts `.github/workflows/release.yml`, which repeats the checks, asks the module proxy to
+fetch the version and adds the release notes on GitHub. It cannot take a bad tag back, so run the
+script rather than tagging by hand.
 
 ## The rule that has no undo
 

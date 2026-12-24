@@ -145,8 +145,9 @@ neither, and the free tier is a real scan of 25 documents with full findings.
 
 ## Page operations
 
-Every free tool on [pdfcraft.dev/tools](https://pdfcraft.dev/tools/) is also a method on
-`client.PDF`, run on the server by the same code. A `File` is bytes (a `[]byte` works as is) or
+Sixteen of the free tools on [pdfcraft.dev/tools](https://pdfcraft.dev/tools/) are also methods on
+`client.PDF`, run on the server by the same code. The other five (unlock, protect, edit, PDF to
+Excel and OCR) run only in the browser. A `File` is bytes (a `[]byte` works as is) or
 `pdfcraft.URL("https://...")`, which the API fetches. Pages count from 1.
 
 ```go
