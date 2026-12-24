@@ -8,7 +8,10 @@
 #
 #   ./scripts/publish.sh --dry-run          # every check, stops before tagging
 #   ./scripts/publish.sh                    # checks, then asks, then tags+pushes
-#   ./scripts/publish.sh --yes              # no prompt, for CI
+#   ./scripts/publish.sh --yes              # no prompt, for scripts
+#
+# GitHub runs this with --dry-run on every pull request. --allow-published lets a
+# version that is already tagged through, for checks between releases.
 #
 # THE RULE WITH NO UNDO: once the module proxy has fetched a tag it caches it
 # forever. Deleting and re-pushing the same tag serves the OLD code to everyone
@@ -18,13 +21,19 @@ set -euo pipefail
 
 DRY_RUN=0
 ASSUME_YES=0
+ALLOW_PUBLISHED=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --yes | -y) ASSUME_YES=1 ;;
+    --allow-published) ALLOW_PUBLISHED=1 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
+if [ "$ALLOW_PUBLISHED" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+  echo '--allow-published only makes sense with --dry-run' >&2
+  exit 2
+fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 WORK="$(mktemp -d)"
@@ -82,14 +91,16 @@ else
 fi
 
 step '4 · The tag must not already exist'
-if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+if [ "$ALLOW_PUBLISHED" -eq 1 ]; then
+  skip 'not checked (--allow-published)'
+elif git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
   die "$VERSION already exists locally. The proxy caches tags permanently, so
        re-pointing one is worse than useless — bump the version in client.go."
-fi
-if git ls-remote --exit-code --tags origin "$VERSION" >/dev/null 2>&1; then
+elif git ls-remote --exit-code --tags origin "$VERSION" >/dev/null 2>&1; then
   die "$VERSION already exists on origin. Bump the version in client.go."
+else
+  ok "$VERSION is unclaimed"
 fi
-ok "$VERSION is unclaimed"
 
 step '5 · Major version suffix'
 # Go's rule, not a convention: from v2 the module path must end in /vN, in
